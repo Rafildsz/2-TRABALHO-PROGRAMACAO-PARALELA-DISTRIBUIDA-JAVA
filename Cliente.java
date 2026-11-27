@@ -53,3 +53,46 @@ public class Cliente
                 conversas[i]=new ConversaComTrabalhador(servidores[i],new PedidoDeOrdenacao(parte));
                 conversas[i].start(); inicio=fim;
             }
+            for (int i=0; i<n; i++)
+            {
+                conversas[i].join(); partes[i]=conversas[i].getResultado();
+                if (partes[i]==null) throw new Exception("Ordenacao falhou");
+            }
+            while (partes.length>1)
+            {
+                conversas=new ConversaComTrabalhador[partes.length/2];
+                byte[][] novas=new byte[(partes.length+1)/2][];
+                for (int i=0; i<conversas.length; i++)
+                {
+                    conversas[i]=new ConversaComTrabalhador(servidores[i],new PedidoDeMergeamento(partes[2*i],partes[2*i+1]));
+                    conversas[i].start();
+                }
+                for (int i=0; i<conversas.length; i++)
+                {
+                    conversas[i].join(); novas[i]=conversas[i].getResultado();
+                    if (novas[i]==null) throw new Exception("Mergeamento falhou");
+                }
+                if (partes.length%2!=0) novas[novas.length-1]=partes[partes.length-1];
+                partes=novas;
+            }
+            double tempo=(System.nanoTime()-inicioTempo)/1000000.0;
+            System.out.println("Tempo: "+tempo+" ms");
+            do
+            {
+                System.out.print("[I]mprimir vetor ordenado ou [T]erminar? ");
+                opcao=Character.toUpperCase(Teclado.getUmChar());
+                if (opcao=='I') System.out.println(Arrays.toString(partes[0]));
+            } while (opcao!='T');
+        }
+        catch (Exception erro) { System.err.println(erro.getMessage()); }
+        finally
+        {
+            for (Parceiro servidor:servidores)
+                if (servidor!=null)
+                {
+                    try { servidor.receba(new PedidoParaSair()); } catch (Exception erro) {}
+                    try { servidor.adeus(); } catch (Exception erro) {}
+                }
+        }
+    }
+}
